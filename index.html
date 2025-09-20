@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anime Hub</title>
+<style>
+body { margin:0; font-family: Arial,sans-serif; background: linear-gradient(135deg,#0a0a0a,#000); color:#0ff; display:flex; justify-content:center; padding-top:20px;}
+.login, .app { width:100%; max-width:800px; background:rgba(0,0,0,0.6); padding:30px; border-radius:15px; box-shadow:0 0 30px #0ff; }
+h2 { text-align:center; text-shadow:0 0 15px #0ff; }
+input, textarea, button { width:100%; padding:12px; margin:10px 0; border:none; border-radius:8px; font-size:1rem; }
+input, textarea { background:rgba(255,255,255,0.1); color:#0ff; }
+button { background:#0ff; color:#000; font-weight:bold; cursor:pointer; transition:0.3s; }
+button:hover { background:#00f6ff; box-shadow:0 0 15px #0ff; }
+.hidden { display:none; }
+.top-bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+.profile { font-weight:bold; }
+.video-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:15px; margin-top:20px; }
+.video-card { background:rgba(0,0,0,0.5); border:1px solid #0ff; border-radius:12px; padding:10px; text-align:center; box-shadow:0 0 10px #0ff; }
+video { width:100%; border-radius:10px; }
+#noVideos { text-align:center; margin-top:20px; font-size:1.2rem; color:#0ff; text-shadow:0 0 5px #0ff; }
+.upload-btn { cursor:pointer; font-weight:bold; background:#0ff; color:#000; padding:10px 15px; border-radius:10px; }
+.upload-btn:hover { background:#00f6ff; }
+</style>
+</head>
+<body>
+
+<div class="login" id="loginPanel">
+  <h2>🔑 Login</h2>
+  <input type="email" id="email" placeholder="Email">
+  <input type="password" id="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+  <p id="loginError" style="color:red; text-align:center;"></p>
+</div>
+
+<div class="app hidden" id="appPanel">
+  <div class="top-bar">
+    <div class="profile">👤 patrick.salomon1997@gmail.com</div>
+    <div class="upload-btn" onclick="showUpload()">📤 Upload</div>
+  </div>
+
+  <div class="upload-section hidden" id="uploadForm">
+    <input type="file" id="fileInput" accept="video/*">
+    <input type="text" id="title" placeholder="Video Title">
+    <textarea id="description" placeholder="Video Description"></textarea>
+    <input type="text" id="tags" placeholder="Tags (comma separated)">
+    <button id="uploadBtn">Upload</button>
+  </div>
+
+  <h3>📺 Uploaded Videos</h3>
+  <div id="videoList" class="video-list"></div>
+  <div id="noVideos">No videos are available.</div>
+</div>
+
+<script>
+async function login(){
+  const email = document.getElementById("email").value;
+  const pass = document.getElementById("password").value;
+  if(email==="patrick.salomon1997@gmail.com" && pass==="899065899@#"){
+    document.getElementById("loginPanel").classList.add("hidden");
+    document.getElementById("appPanel").classList.remove("hidden");
+    loadVideos();
+  } else {
+    document.getElementById("loginError").innerText="❌ Wrong email or password!";
+  }
+}
+
+const uploadSection = document.getElementById('uploadForm');
+const fileInput = document.getElementById('fileInput');
+let selectedFile=null;
+
+function showUpload(){ uploadSection.classList.remove('hidden'); }
+
+fileInput.addEventListener('change', e => { selectedFile=e.target.files[0]; });
+
+document.getElementById('uploadBtn').addEventListener('click', async ()=>{
+  if(!selectedFile) return alert('⚠️ Select a video first!');
+  const formData=new FormData();
+  formData.append('video', selectedFile);
+  formData.append('title', document.getElementById('title').value);
+  formData.append('description', document.getElementById('description').value);
+  formData.append('tags', document.getElementById('tags').value);
+
+  const res = await fetch('http://localhost:3000/upload',{method:'POST',body:formData});
+  const data = await res.json();
+  if(data.url){ addVideo(data.url); resetForm(); } else { alert('Upload failed!'); }
+});
+
+function addVideo(url){
+  const videoList=document.getElementById('videoList');
+  const noVideos=document.getElementById('noVideos');
+  noVideos.style.display='none';
+  const card=document.createElement('div');
+  card.className='video-card';
+  card.innerHTML=`<video src="${url}" controls></video>`;
+  videoList.prepend(card);
+  // Offline save
+  let videos=JSON.parse(localStorage.getItem('videos')||'[]');
+  videos.unshift({url,timestamp:Date.now()});
+  localStorage.setItem('videos',JSON.stringify(videos));
+}
+
+function resetForm(){
+  document.getElementById("title").value='';
+  document.getElementById("description").value='';
+  document.getElementById("tags").value='';
+  fileInput.value=''; selectedFile=null; uploadSection.classList.add('hidden');
+}
+
+function loadVideos(){
+  const videos=JSON.parse(localStorage.getItem('videos')||'[]');
+  if(videos.length===0){ document.getElementById('noVideos').style.display='block'; return; }
+  videos.forEach(v=>addVideo(v.url));
+}
+</script>
+
+</body>
+</html>
